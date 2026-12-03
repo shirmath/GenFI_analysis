@@ -22,11 +22,15 @@ Name the machine specifically enough that another collaborator can tell whether 
 Keep this table to (locations × machines) rows and one clause per note. When a path moves, overwrite the row — the superseded path and the reason go in `HISTORY_shirley.md`, not here. Paths in this table are Shirley's and are not portable to other collaborators, who record their own in their own `CLAUDE_shirley.md`.
 
 ## Project Status (as of 2026-12-03)
-Project initialized; no simulations written yet.
+Simulation 01 (Gaussian toy: imputing Y and Z from X-only data) has a round-2 design memo, working R code and a trailblazing report (`report_trailblaze_claude.html`) in `simulation/01_gaussian_imputation/`. Trailblaze results confirm the closed forms; waiting for Shirley's review before a full run.
 
 ## Key Methodological Details
-None yet.
+- Estimand is marginal Corr(Y,Z); imputation recovers only rho_xy*rho_xz, and the partial correlation of Y,Z given X is unidentified.
+- Both deterministic and stochastic imputation are reported; code is R.
+- Seed scheme: base(axis) + 1e4*level + rep; null +5000; diagnostics +8000; replicates capped at 2999.
+- To knit: `RSTUDIO_PANDOC=/Applications/quarto/bin/tools/aarch64 Rscript -e 'rmarkdown::render(...)'`.
+- Keep the email out of per-person files: the repo remote is shared.
 
 ## Open Questions / Next Steps
-1. Decide first simulation target (see wiki `proposed-experiments` and `cross-channel-dependence-identifiability`).
-2. Choose language/tooling and add a code layout to the master `CLAUDE.md`.
+1. Review the trailblazing report; decide full-run replicate count (suggested 1000, minutes on a laptop).
+2. Open memo items: non-standardized check, covariate shift, extensions.

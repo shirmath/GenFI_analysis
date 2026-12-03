@@ -1,0 +1,58 @@
+"rule","label","good","failure","rmse_good","rmse_failure","good_ranks_above"
+"1: good fit above planted failure at delta = 0","A_delta_3","stoch_impute","det_impute",0.0332327387109794,0.51,TRUE
+"1: good fit above planted failure at delta = 0","A_delta_3","stoch_impute","shared_noise",0.0332327387109794,0.509128100394051,TRUE
+"2: good fit above wrong_source at unequal rho, delta = 0","B_unequal_1","stoch_impute","wrong_source",0.044388186508366,0.537924631915996,TRUE
+"1: good fit above planted failure at delta = 0","A_delta_3","product","det_impute",0.0199593857284234,0.51,TRUE
+"1: good fit above planted failure at delta = 0","A_delta_3","product","shared_noise",0.0199593857284234,0.509128100394051,TRUE
+"2: good fit above wrong_source at unequal rho, delta = 0","B_unequal_1","product","wrong_source",0.0437942374515144,0.537924631915996,TRUE
+"1: good fit above planted failure at delta = 0","A_delta_3","multi_impute","det_impute",0.0238124438767237,0.51,TRUE
+"1: good fit above planted failure at delta = 0","A_delta_3","multi_impute","shared_noise",0.0238124438767237,0.509128100394051,TRUE
+"2: good fit above wrong_source at unequal rho, delta = 0","B_unequal_1","multi_impute","wrong_source",0.0446026648122353,0.537924631915996,TRUE
+"3: oracle above planted failure at every level","A_delta_1","oracle_s4","det_impute",0.045103672397421,0.918,TRUE
+"3: oracle above planted failure at every level","A_delta_1","oracle_s4","shared_noise",0.045103672397421,0.917599700997084,TRUE
+"3: oracle above planted failure at every level","A_delta_2","oracle_s4","det_impute",0.0363149474936507,0.714,TRUE
+"3: oracle above planted failure at every level","A_delta_2","oracle_s4","shared_noise",0.0363149474936507,0.713232293549628,TRUE
+"3: oracle above planted failure at every level","A_delta_3","oracle_s4","det_impute",0.0319787814208337,0.51,TRUE
+"3: oracle above planted failure at every level","A_delta_3","oracle_s4","shared_noise",0.0319787814208337,0.509128100394051,TRUE
+"3: oracle above planted failure at every level","A_delta_4","oracle_s4","det_impute",0.0289796561928877,0.306,TRUE
+"3: oracle above planted failure at every level","A_delta_4","oracle_s4","shared_noise",0.0289796561928877,0.305452637412129,TRUE
+"3: oracle above planted failure at every level","A_delta_5","oracle_s4","det_impute",0.010358843342945,0.102,TRUE
+"3: oracle above planted failure at every level","A_delta_5","oracle_s4","shared_noise",0.010358843342945,0.100769515106709,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_1","oracle_s4","det_impute",0.0490234020063751,0.91,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_1","oracle_s4","shared_noise",0.0490234020063751,0.90910287666521,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_2","oracle_s4","det_impute",0.0444453017053457,0.749999999999999,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_2","oracle_s4","shared_noise",0.0444453017053457,0.749007594421356,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_3","oracle_s4","det_impute",0.0359981053309698,0.51,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_3","oracle_s4","shared_noise",0.0359981053309698,0.509503575830246,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_4","oracle_s4","det_impute",0.0125294348764247,0.19,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_4","oracle_s4","shared_noise",0.0125294348764247,0.189843104369812,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_5","oracle_s4","det_impute",0.00226180468279583,0.0198999999999997,TRUE
+"3: oracle above planted failure at every level","B_rho_d0_5","oracle_s4","shared_noise",0.00226180468279583,0.0198770787084398,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_1","oracle_s4","det_impute",0.026685701918841,0.455,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_1","oracle_s4","shared_noise",0.026685701918841,0.453607280143765,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_2","oracle_s4","det_impute",0.0279266425795993,0.375,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_2","oracle_s4","shared_noise",0.0279266425795993,0.373756416345094,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_3","oracle_s4","det_impute",0.0210913530980849,0.255,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_3","oracle_s4","shared_noise",0.0210913530980849,0.254274320857583,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_4","oracle_s4","det_impute",0.0100301707522233,0.0949999999999997,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_4","oracle_s4","shared_noise",0.0100301707522233,0.0948029914140011,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_5","oracle_s4","det_impute",0.00089524111931646,0.00994999999999944,TRUE
+"3: oracle above planted failure at every level","B_rho_d05_5","oracle_s4","shared_noise",0.00089524111931646,0.0099172618181634,TRUE
+"3: oracle above planted failure at every level","B_unequal_1","oracle_s4","det_impute",0.0285531555874143,0.73,TRUE
+"3: oracle above planted failure at every level","B_unequal_1","oracle_s4","shared_noise",0.0285531555874143,0.402403473609034,TRUE
+"3: oracle above planted failure at every level","B_unequal_1","oracle_s4","wrong_source",0.0285531555874143,0.537924631915996,TRUE
+"3: oracle above planted failure at every level","B_unequal_2","oracle_s4","det_impute",0.0350897078169287,0.522093771137082,TRUE
+"3: oracle above planted failure at every level","B_unequal_2","oracle_s4","shared_noise",0.0350897078169287,0.214318456782152,TRUE
+"3: oracle above planted failure at every level","B_unequal_2","oracle_s4","wrong_source",0.0350897078169287,0.328189403315966,TRUE
+"3: oracle above planted failure at every level","C_n_1","oracle_s4","det_impute",0.0219010515901054,0.255,TRUE
+"3: oracle above planted failure at every level","C_n_1","oracle_s4","shared_noise",0.0219010515901054,0.246278650896359,TRUE
+"3: oracle above planted failure at every level","C_n_2","oracle_s4","det_impute",0.0198763450243425,0.255,TRUE
+"3: oracle above planted failure at every level","C_n_2","oracle_s4","shared_noise",0.0198763450243425,0.246117933520128,TRUE
+"3: oracle above planted failure at every level","C_n_3","oracle_s4","det_impute",0.0155630420511524,0.255,TRUE
+"3: oracle above planted failure at every level","C_n_3","oracle_s4","shared_noise",0.0155630420511524,0.252779020400456,TRUE
+"3: oracle above planted failure at every level","C_n_4","oracle_s4","det_impute",0.0225366053446748,0.255,TRUE
+"3: oracle above planted failure at every level","C_n_4","oracle_s4","shared_noise",0.0225366053446748,0.252881273271709,TRUE
+"3: oracle above planted failure at every level","C_n_5","oracle_s4","det_impute",0.0198378501153471,0.255,TRUE
+"3: oracle above planted failure at every level","C_n_5","oracle_s4","shared_noise",0.0198378501153471,0.25458229590013,TRUE
+"3: oracle above planted failure at every level","C_n_6","oracle_s4","det_impute",0.017148017340637,0.254999999999999,TRUE
+"3: oracle above planted failure at every level","C_n_6","oracle_s4","shared_noise",0.017148017340637,0.254503581919472,TRUE

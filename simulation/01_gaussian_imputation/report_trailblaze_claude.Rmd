@@ -1,0 +1,226 @@
+---
+title: "Simulation 01 trailblazing report: can imputation recover Corr(Y, Z)?"
+author: "Shirley Mathur (draft by Claude)"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.width = 8, fig.height = 4.2)
+library(ggplot2)
+
+round_suffix <- Sys.getenv("GAUSSIMP_ROUND", unset = "_r1")
+read_round <- function(name){
+  utils::read.csv(file.path("results", paste0(name, round_suffix, ".csv")))
+}
+summary_df <- read_round("summary")
+realized_df <- read_round("realized_vs_target")
+audit_df <- read_round("metric_audit")
+liveness_df <- read_round("liveness")
+results_df <- read_round("results_long")
+
+# Inline helper: one number from the summary table, so prose cannot drift.
+.m <- function(label, method, column, is_null = FALSE, digits = 3){
+  row_df <- summary_df[summary_df$label == label &
+                         summary_df$method == method &
+                         summary_df$is_null == is_null, ]
+  stopifnot(nrow(row_df) == 1)
+  format(round(row_df[[column]], digits), nsmall = digits)
+}
+
+method_col <- c(det_impute = "#D55E00", stoch_impute = "#0072B2",
+                product = "#009E73", oracle_s4 = "#000000",
+                shared_noise = "#CC79A7", wrong_source = "#E69F00",
+                multi_impute = "#56B4E9")
+```
+
+# Overview
+
+This is the trailblazing round of simulation 01. It asks, in a Gaussian toy, whether linear models fitted on a source with $(X, Y)$ and a source with $(X, Z)$, used to impute $Y$ and $Z$ in a source with only $X$, can recover the marginal correlation of $Y$ and $Z$. The design is in `design_memo_claude.md`; this report is the record of why the code looks the way it does. It ran `r liveness_df$num_fits` fits (20 replicates per level plus a signal-free null at every level) in a few seconds, with `r liveness_df$num_failed` failures.
+
+# Goal
+
+The figure should show what imputation recovers (the part of $\rho_{yz}$ passing through $X$, namely $\rho_{xy}\rho_{xz}$), what it cannot (the conditional part $\delta\sqrt{(1-\rho_{xy}^2)(1-\rho_{xz}^2)}$, with $\delta$ the partial correlation of $Y$ and $Z$ given $X$), and how large the unrecoverable part can be (the identified interval).
+
+# How the data are generated
+
+$(X, Y, Z)$ is standardized Gaussian with correlations $\rho_{xy}$, $\rho_{xz}$ and $\rho_{yz} = \rho_{xy}\rho_{xz} + \delta\sqrt{(1-\rho_{xy}^2)(1-\rho_{xz}^2)}$. Source S1 observes $(X, Y)$, S2 observes $(X, Z)$, S3 observes $X$; an oracle source S4 observes all three and is used only as a ceiling. Defaults: $\rho_{xy} = \rho_{xz} = 0.7$, $\delta = 0.5$, $n_1 = n_2 = 500$, $n_3 = 1000$, $n_4 = 500$. Every source is an independent sample.
+
+# Example datasets
+
+```{r examples, fig.height=3.6}
+source("func_generate_claude.R")
+example_df <- do.call(rbind, lapply(c(0.3, 0.7, 0.99), function(rho){
+  dataset <- generate_dataset(rho, rho, 0.5, n1 = 300, n2 = 300, n3 = 10,
+                              n4 = 300, seed_number = 1)
+  rbind(data.frame(rho = paste0("rho = ", rho), x = dataset$s1$x,
+                   value = dataset$s1$y, channel = "Y (S1)"),
+        data.frame(rho = paste0("rho = ", rho), x = dataset$s2$x,
+                   value = dataset$s2$z, channel = "Z (S2)"))
+}))
+plot1 <- ggplot(example_df, aes(x = x, y = value, colour = channel))
+plot1 <- plot1 + geom_point(size = 0.7, alpha = 0.5)
+plot1 <- plot1 + facet_wrap(~rho)
+plot1 <- plot1 + scale_colour_manual(values = c("#0072B2", "#D55E00"))
+plot1 <- plot1 + labs(x = "X", y = "channel value", colour = NULL)
+plot1 <- plot1 + theme_minimal()
+plot(plot1)
+```
+
+*Figure 1. The S1 and S2 scatters at the weakest, middle and strongest predictor level. The blind spot of this view is the one that matters: each panel shows a channel against $X$ and says nothing about the joint behaviour of $Y$ and $Z$, which no source observes.*
+
+# Suite setup
+
+Three axes, each varying one thing from the defaults: **A**, $\delta \in \{-0.8, -0.4, 0, 0.4, 0.8\}$; **B**, $\rho = \rho_{xy} = \rho_{xz} \in \{0.3, 0.5, 0.7, 0.9, 0.99\}$ at $\delta = 0$ and $\delta = 0.5$, plus the unequal pair $(0.9, 0.3)$ at $\delta \in \{0, 0.5\}$; **C**, $n_1 = n_2 \in \{50, 200, 1000\}$ with $n_3 \in \{n_1, 10 n_1\}$. No calibration is needed because the knobs fix the covariance matrix. The trailblaze used 20 replicates per level rather than the protocol's two, because the whole sweep takes about `r round(sum(results_df$seconds[!duplicated(paste(results_df$label, results_df$rep, results_df$is_null))]), 0)` seconds; the seed scheme is unchanged. The median wall-clock per dataset is `r format(round(liveness_df$median_seconds_per_dataset, 3), nsmall = 3)` s (bootstrap included).
+
+```{r realized}
+knitr::kable(data.frame(
+  quantity = c("largest |realized - target| over all levels and the three correlations"),
+  value = format(max(realized_df$max_abs_error), digits = 2)))
+```
+
+Realized correlations from one $10^6$-row draw per level agree with the targets to within `r format(max(realized_df$max_abs_error), digits = 2)`, about the sampling error of that draw.
+
+# Methods compared
+
+All methods see S1, S2 and S3 only (the oracle also sees S4) and the same $X$.
+
+| Method | Route |
+|---|---|
+| `det_impute` | OLS on S1 and S2, deterministic imputation in S3, sample correlation of the imputed pair |
+| `stoch_impute` | same plus independent residual draws using each fit's estimated residual sd |
+| `multi_impute` | 20 stochastic imputations, mean of the correlations |
+| `product` | $\hat\rho_{xy}\hat\rho_{xz}$ in closed form, with a bootstrap interval (and the delta-method interval as a check) |
+| `identified_interval` | $\hat\rho_{xy}\hat\rho_{xz} \pm \sqrt{(1-\hat\rho_{xy}^2)(1-\hat\rho_{xz}^2)}$, the sensitivity analysis at $\delta_0 = \pm 1$ |
+| `oracle_s4` | sample correlation of $(Y, Z)$ in S4 |
+| `shared_noise`, `wrong_source` | planted failures for the metric audit |
+
+The headline metric is the bias of the estimate against the true $\rho_{yz}$, computed on the point estimate of each replicate; RMSE and coverage are secondary. `identified_interval` has no point-estimate bar of its own: it is scored by whether the interval contains the truth.
+
+# Results
+
+## Axis A: the partial correlation $\delta$
+
+```{r axis_a}
+a_df <- summary_df[summary_df$axis == "A_delta" & !summary_df$is_null &
+                     summary_df$method %in% c("det_impute", "stoch_impute",
+                                              "product", "oracle_s4"), ]
+interval_df <- unique(a_df[a_df$method == "product",
+                           c("delta", "truth", "mean_estimate")])
+interval_df$lo <- interval_df$mean_estimate - (1 - 0.7^2)
+interval_df$hi <- interval_df$mean_estimate + (1 - 0.7^2)
+plot2 <- ggplot(a_df, aes(x = truth, y = mean_estimate, colour = method))
+plot2 <- plot2 + geom_ribbon(data = interval_df,
+                             aes(x = truth, ymin = lo, ymax = hi),
+                             inherit.aes = FALSE, fill = "grey85")
+plot2 <- plot2 + geom_abline(slope = 1, intercept = 0, linetype = "dashed")
+plot2 <- plot2 + geom_pointrange(aes(ymin = mean_estimate - sd_estimate,
+                                     ymax = mean_estimate + sd_estimate),
+                                 size = 0.35)
+plot2 <- plot2 + scale_colour_manual(values = method_col)
+plot2 <- plot2 + labs(x = "true Corr(Y, Z)", y = "mean estimate (± SD over replicates)",
+                      colour = NULL)
+plot2 <- plot2 + theme_minimal()
+plot(plot2)
+```
+
+*Figure 2. Mean estimate against truth at $\rho = 0.7$, varying $\delta$. The grey band is the identified interval; the dashed line is perfect recovery. The view shows bias but hides sampling variability across replicates beyond the whiskers, which are small here.*
+
+`stoch_impute` has mean bias `r .m("A_delta_3", "stoch_impute", "bias")` at $\delta = 0$ and `r .m("A_delta_1", "stoch_impute", "bias")` at $\delta = -0.8$; `product` gives `r .m("A_delta_1", "product", "bias")` there. `det_impute` returns a mean of `r .m("A_delta_3", "det_impute", "mean_estimate")` at every level, whatever the truth. The oracle's bias stays within `r .m("A_delta_1", "oracle_s4", "rmse")` RMSE throughout. The bootstrap interval for `product` covers the truth in `r .m("A_delta_3", "product", "coverage_ci", digits = 2)` of replicates at $\delta = 0$ and in `r .m("A_delta_1", "product", "coverage_ci", digits = 2)` at $\delta = -0.8$.
+
+## Axis B: how well $X$ predicts the channels
+
+```{r axis_b}
+b_df <- summary_df[summary_df$axis %in% c("B_rho_d0", "B_rho_d05") &
+                     !summary_df$is_null &
+                     summary_df$method %in% c("stoch_impute", "product"), ]
+b_df$delta_label <- paste0("delta = ", b_df$delta)
+plot3 <- ggplot(b_df, aes(x = rho_xy, y = bias, colour = method))
+plot3 <- plot3 + geom_hline(yintercept = 0, linetype = "dashed")
+plot3 <- plot3 + geom_line() + geom_point()
+plot3 <- plot3 + facet_wrap(~delta_label)
+plot3 <- plot3 + scale_colour_manual(values = method_col)
+plot3 <- plot3 + labs(x = expression(rho[xy] == rho[xz]), y = "mean bias",
+                      colour = NULL)
+plot3 <- plot3 + theme_minimal()
+plot(plot3)
+```
+
+*Figure 3. Bias against predictor strength. At $\delta = 0$ both are unbiased; at $\delta = 0.5$ the bias is $-\delta(1-\rho^2)$ and vanishes as $\rho \to 1$. Mean bias averages over replicates and cannot show the spread; see the table below.*
+
+```{r axis_b_table}
+tab_df <- b_df[b_df$method == "product",
+               c("axis", "rho_xy", "delta", "truth", "mean_estimate", "bias",
+                 "sd_estimate")]
+knitr::kable(tab_df, digits = 3, row.names = FALSE)
+```
+
+At the unequal pair $(0.9, 0.3)$ with $\delta = 0.5$, `product` has bias `r .m("B_unequal_2", "product", "bias")` against an identified half-width of about `r format(round(sqrt((1 - 0.9^2) * (1 - 0.3^2)), 3), nsmall = 3)`.
+
+## Axis C: sample sizes and the signal-free null
+
+```{r axis_c}
+c_df <- summary_df[summary_df$axis == "C_n" &
+                     summary_df$method %in% c("stoch_impute", "product",
+                                              "oracle_s4"), ]
+c_df$kind <- ifelse(c_df$is_null, "signal-free null", "delta = 0.5")
+c_df$n3_label <- paste0("n3 = ", c_df$n3 / c_df$n1, " x n1")
+plot4 <- ggplot(c_df, aes(x = n1, y = rmse, colour = method, linetype = kind))
+plot4 <- plot4 + geom_line() + geom_point()
+plot4 <- plot4 + facet_wrap(~n3_label)
+plot4 <- plot4 + scale_x_log10() + scale_y_log10()
+plot4 <- plot4 + scale_colour_manual(values = method_col)
+plot4 <- plot4 + labs(x = "n1 = n2", y = "RMSE", colour = NULL, linetype = NULL)
+plot4 <- plot4 + theme_minimal()
+plot(plot4)
+```
+
+*Figure 4. RMSE against sample size. The dashed lines are the signal-free null (all correlations zero), the chance floor of each method at that sample size. Under the alternative the RMSE of `product` and `stoch_impute` plateaus at the identification bias; under the null it falls with $n$. The log scale hides how small the plateau gap is at small $n$.*
+
+At $\delta = 0.5$ the RMSE of `product` is `r .m("C_n_1", "product", "rmse")` at $n_1 = 50$ and `r .m("C_n_5", "product", "rmse")` at $n_1 = 1000$: more data in S1 and S2 do not shrink it. The extra X-only data matter only for the Monte Carlo noise of `stoch_impute`: under the null its RMSE at $n_1 = 1000$ goes from `r .m("C_n_5", "stoch_impute", "rmse", is_null = TRUE)` at $n_3 = n_1$ to `r .m("C_n_6", "stoch_impute", "rmse", is_null = TRUE)` at $n_3 = 10 n_1$, because a larger $n_3$ only averages out the imputation noise; at $\\delta = 0.5$ the identification bias dominates and the two RMSEs are indistinguishable (`r .m("C_n_5", "stoch_impute", "rmse")` and `r .m("C_n_6", "stoch_impute", "rmse")`). `det_impute` has RMSE `r .m("C_n_5", "det_impute", "rmse", is_null = TRUE)` under the null, since its estimate is $\pm 1$ even when the truth is zero.
+
+# Sanity checks
+
+```{r audit_table}
+audit_summary <- stats::aggregate(good_ranks_above ~ rule, data = audit_df,
+                                  FUN = function(v) paste0(sum(v), " / ", length(v)))
+names(audit_summary) <- c("audit rule", "passed / total")
+knitr::kable(audit_summary, row.names = FALSE)
+```
+
+* **Realized versus target.** See above: the largest discrepancy is `r format(max(realized_df$max_abs_error), digits = 2)`.
+* **Signal-free null.** At zero correlations `product`, `stoch_impute` and `oracle_s4` are centred on zero (Figure 4, dashed lines); `det_impute` is not, for the reason above.
+* **Oracle ceiling.** `oracle_s4` is unbiased at every level (its mean bias at $\delta = 0.8$ is `r .m("A_delta_5", "oracle_s4", "bias")`).
+* **Metric audit.** The three audit rules (good fits above planted failures at $\delta = 0$; the same for `wrong_source` at the unequal level; the oracle above every planted failure at every level) all pass, in the counts above. The audit only certifies that RMSE ranks the planted failures below the good fits; it cannot say the good fits are *right* at $\delta \neq 0$, and they are not.
+* **Liveness.** Of `r liveness_df$num_fits` fits, `r liveness_df$num_failed` failed and `r liveness_df$num_nonfinite_estimate` returned a non-finite estimate.
+
+# Problems found and how each was resolved
+
+A fresh-context reviewer re-derived the generator, seeds, estimators and summary metrics against an independent `lm()`-based implementation and found no bug that changed a number. It reported six small issues, all fixed before the numbers in this report were produced:
+
+1. **Seed ranges overlapped.** Null replicate 3000 would have reused the diagnostic seed. The guard is now `num_reps <= 2999`, which keeps replicates, nulls and diagnostics disjoint at the planned 20 and 1000 replicates.
+2. **`multi_impute` did not match the memo.** The memo promised Rubin's rules for the variance; the code averages the per-imputation correlations and holds the regression fits fixed, so the imputations are improper. The point estimate is unaffected (it matches `stoch_impute` and `product`), and the memo now says what the code does.
+3. **The realized-versus-target check had no pass criterion.** The memo said three decimals, but one $10^6$-row draw has sampling error near 0.001. The criterion is now a 0.004 tolerance, asserted in the aggregator.
+4. **Coverage and interval width were not NA-safe.** They now use `na.rm`, and the aggregator stops if any audit row is NA.
+5. **Null rows were labelled with the level's correlations.** They now carry the zero correlations they were drawn with.
+6. **The audit ranks by RMSE, the memo said bias.** The two agree at $\delta = 0$; the memo now says RMSE.
+
+Two design observations came out of the results rather than the review. First, `det_impute` is not merely biased: under the signal-free null its estimate is still $\pm 1$, so it has no chance floor. Second, the memo's claim that the X-only source "does nothing" was too strong: a larger $n_3$ reduces the Monte Carlo noise of `stoch_impute` (Axis C), though it never touches the identification bias.
+
+# What was and was not achieved; suggested final-round settings
+
+**Achieved.** The simulation reproduces the closed-form picture: imputation recovers $\rho_{xy}\rho_{xz}$ and nothing beyond it, the bias is $-\delta\sqrt{(1-\rho_{xy}^2)(1-\rho_{xz}^2)}$, deterministic imputation returns $\pm 1$, and the identified interval contains the truth every time.
+
+**Not achieved or not tested.** The non-standardized sanity run, covariate shift in S3 and the extensions in the memo's open list were not run.
+
+**Suggested final-round settings** (for you to accept or override):
+
+1. Keep the ladders as run; use 1000 replicates per level (about `r round(sum(results_df$seconds[!duplicated(paste(results_df$label, results_df$rep, results_df$is_null))]) / 20 * 1000 / 60, 0)` minutes on this laptop at the trailblaze rate).
+2. Report `product` with the bootstrap interval as the main interval and keep the delta-method interval as a check.
+3. Keep `multi_impute`, which is numerically the same as `stoch_impute` with less Monte Carlo noise, as a reference line only.
+4. Add a short panel on the shared-noise failure: it lands at the top of the identified interval, $\\rho_{xy}\\rho_{xz} + \\sqrt{(1-\\rho_{xy}^2)(1-\\rho_{xz}^2)}$, which equals 1 whenever $\\rho_{xy} = \\rho_{xz}$ (its mean here is `r .m("A_delta_3", "shared_noise", "mean_estimate")`). The unequal level $(0.9, 0.3)$ shows it below 1.
