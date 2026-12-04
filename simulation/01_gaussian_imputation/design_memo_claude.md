@@ -66,6 +66,7 @@ Bias is on the correlation scale. Estimates are invariant to affine rescaling of
 - Bias is zero only where the truth line meets the dotted line (for example `(0.9, 0.9)` at `ρyz = 0.8`, bias +0.01) and is as large as −0.71 at `(0.3, 0.3)`, `ρyz = 0.8`.
 - Max gap between simulated and theoretical bias: 0.0029 (about 2 Monte Carlo standard errors, at `(0.9, 0.3)`, `ρyz = 0.4`).
 - Seeds are `10000·level + replicate`; outputs `bias_replicates_r2.csv`, `bias_summary_r2.csv`.
+- **Round 3** (`run_methods_r3_claude.R`, same grid and seeds) adds deterministic imputation next to the single stochastic draw: deterministic is exactly 1 in every replicate (bias `1 − ρyz`). Multiple imputation with Rubin's rules was tried and dropped as redundant for this study (its pooled estimate matched the single draw). Outputs `methods_replicates_r3.csv`, `methods_summary_r3.csv`, `fig_methods_r3.png`; the stochastic column reproduces round 2 exactly.
 - The investigation has its own writeup: `simulation/naive-imputation-bias/`.
 
 **Round 1 (`fig_bias_vs_delta_r1.png`).** Bias against `δ` at equal `ρ`: `∓0.41` at `δ = ±0.8` for `ρ = 0.7`, `∓0.60` for `ρ = 0.5`, about `∓0.15` for `ρ = 0.9`; larger `ρ` shrinks the slope because `w` shrinks. Outputs `bias_replicates_r1.csv`, `bias_summary_r1.csv`, `fig_estimate_vs_truth_r1.png`.

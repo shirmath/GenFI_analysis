@@ -61,3 +61,11 @@
 ### 2026-12-03 (Session 1 — figures folder)
 - Created repo-root `figures/Writeup1_naive-imputation-bias/` following PRNODE_dev's `figures/Writeup{N}_{slug}/` convention (`_claude` suffix, png + pdf). Writeup number 1 is unpadded to match PRNODE_dev (Writeup10, Writeup11 sit beside Writeup1); no `csv/` mirror yet because the CSVs stay in `simulation/01_gaussian_imputation/results/`.
 - The 3-column (rho = 0.3, 0.5, 0.7) grid is reproduced exactly (same seeds as the earlier run; max gap 0.00142 both times) by `GAUSSIMP_COLS=3`, which writes `_r2_3col` outputs and leaves the 5-column `_r2` files untouched.
+
+### 2026-12-03 (Session 1 — deterministic and MI + Rubin added to the writeup)
+- Added `.method_mi_rubin` (proper MI: posterior redraw of each regression, then noise; pooled on the Fisher-z scale; within variance is the naive 1/(n3 - 3)) and `run_methods_r3_claude.R` (same grid and seeds as r2; stoch column checked to equal r2 exactly).
+- Findings: deterministic is exactly 1 in every replicate (bias 1 - rho_yz); MI's pooled estimate matches one stochastic draw (avg RMSE 0.26 both), and its 95% interval covers the true rho_yz in 23.2% of replicates averaged over panels (0.95-ish only where truth is near rho_xy*rho_xz, 0 in many panels) but covers rho_xy*rho_xz in 99.98%, avg width 0.18. Rubin's within variance measures uncertainty about the product, not about the truth.
+- I left the existing `multi_impute` (fixed fits, no variance) untouched; `mi_rubin` is the proper version. Untested claim avoided in the writeup: how interval width scales with n3 or m.
+
+### 2026-12-03 (Session 1 — MI + Rubin removed)
+- Shirley judged multiple imputation with Rubin's rules redundant for this study; removed `.method_mi_rubin` (func_methods_claude.R restored to the committed version), its outputs, the figure and the writeup section. `run_methods_r3_claude.R` now compares deterministic and stochastic only (stoch column still equals r2 exactly). The MI finding is kept only here: its pooled estimate matched one stochastic draw (avg RMSE 0.26 both), and its naive-within-variance Rubin interval covered the true rho_yz in 23.2% of replicates but rho_xy*rho_xz in 99.98%; revive if the interval question comes back.

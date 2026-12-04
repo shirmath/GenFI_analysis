@@ -29,6 +29,13 @@ summary_r1_df <- utils::read.csv(file.path(results_dir, "bias_summary_r1.csv"))
   format(round(row_df[[column]], digits), nsmall = digits)
 }
 
+methods_df <- utils::read.csv(file.path(results_dir, "methods_summary_r3.csv"))
+methods_rep_df <- utils::read.csv(file.path(results_dir, "methods_replicates_r3.csv"))
+
+det_est_vec <- methods_rep_df$estimate[methods_rep_df$method == "det_impute"]
+stoch_r2_gap <- max(abs(methods_rep_df$estimate[methods_rep_df$method == "stoch_impute"] -
+                          rep_df$estimate))
+
 num_reps <- length(unique(rep_df$rep))
 max_gap <- max(abs(summary_df$mean_bias - summary_df$theory_bias))
 num_panels <- nrow(summary_df)
@@ -37,6 +44,8 @@ num_panels <- nrow(summary_df)
 # Question
 
 GenFI gives phase contrast `X` with one generated protein channel at a time. Two channels, `Y` and `Z`, are never imaged together in the training data, yet a network is to be inferred from their joint behaviour in generated images. This note asks the simplest version of that problem: if `Y` and `Z` are imputed from `X` by linear models and the correlation of the imputed pair is computed, does it recover `Corr(Y, Z)`?
+
+The note studies two imputation routes: a single stochastic draw (the main analysis) and deterministic imputation (its own section below).
 
 **Answer: no, except when `Y` and `Z` are conditionally independent given `X`.** The naive estimate concentrates on `ρxy·ρxz` whatever the truth is, so its bias is `ρxy·ρxz − ρyz` and grows as the partial correlation of `Y` and `Z` given `X` moves away from zero.
 
@@ -105,19 +114,29 @@ An earlier layout holds `ρxy = ρxz = ρ` and varies `δ` directly. The bias is
 knitr::include_graphics(file.path(results_dir, "fig_bias_vs_delta_r1.png"))
 ```
 
+# Deterministic imputation
+
+The same datasets (same seeds, same grid) were also run with deterministic imputation, so each panel compares two estimators. The single stochastic draw reproduces the earlier run exactly (largest difference `r format(stoch_r2_gap, digits = 1)`). Deterministic imputation sets `Ỹ` and `Z̃` to the fitted values with no noise, so both are exact linear functions of `X`.
+
+```{r fig-methods, out.width="100%", fig.cap="Deterministic and stochastic (one draw) estimates of Corr(Y, Z), same layout as above. Solid line: truth. Dotted line: rho_xy * rho_xz."}
+knitr::include_graphics(file.path(results_dir, "fig_methods_r3.png"))
+```
+
+The estimate is exactly `r format(min(det_est_vec), nsmall = 1)` in every replicate of every panel, because the correlation of two exact linear functions of `X` is the sign of the product of the slopes, positive here. Its bias is `1 − ρyz`, so it is right only if the truth is 1, and it carries no information about `ρxy`, `ρxz` or `δ`. It is the extreme version of the problem: it replaces the unidentified conditional part with the largest possible value.
+
 # What this says for GenFI
 
 - Imputing each channel from phase contrast recovers only the part of the channel-channel correlation that runs through `X`. The part that does not (`δ·w`) is invisible to every source, because no experiment co-images the pair.
 - A network inferred from the correlation of imputed channels inherits this: it reflects the generator's shared dependence on phase contrast, not the biology's residual dependence. The identified interval, not the naive point estimate, is the honest summary.
+- Deterministic imputation is the worst case: it returns correlation 1 regardless of the truth.
 - The bias shrinks only if phase contrast predicts both channels well (`ρxy`, `ρxz` near 1) or if residual dependence is truly absent (`δ = 0`). Neither is something the imputed data can test.
 
 # Limits
 
 - Gaussian, linear `Y | X`, standardized scales. Nonlinear or non-Gaussian structure is not covered.
-- Only stochastic imputation with independent noise for `Y` and `Z` is studied. Deterministic imputation gives `±1`; shared noise across channels would move the estimate within the interval. Which one the GenFI sampler resembles is not settled (see the wiki's notes on the pipeline).
+- Imputation uses independent noise for `Y` and `Z`. Shared noise across channels would move the estimate within the identified interval, up to its top endpoint. Which regime the GenFI sampler resembles is not settled (see the wiki's notes on the pipeline).
 - No covariate shift between S3 and S1/S2 is modelled.
-- One imputation per replicate; no multiple-imputation averaging, which cannot change the limit `ρxy·ρxz`.
 
 # Reproducibility
 
-From `simulation/01_gaussian_imputation/`: `Rscript run_bias_r2_claude.R` (about 20 seconds on a laptop; set `GAUSSIMP_FORCE=1` to overwrite). Seeds are `10000 × level + replicate`. This report is knitted from that folder's CSVs.
+From `simulation/01_gaussian_imputation/`: `Rscript run_bias_r2_claude.R` (about 20 seconds on a laptop; set `GAUSSIMP_FORCE=1` to overwrite) for the single stochastic draw, and `Rscript run_methods_r3_claude.R` (about 1 minute) for the deterministic-versus-stochastic comparison, which also checks that its stochastic column equals the round-2 run. Seeds are `10000 × level + replicate`. This report is knitted from that folder's CSVs.
