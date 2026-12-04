@@ -1,0 +1,123 @@
+---
+title: "Naive imputation bias: the correlation of imputed (Y, Z) does not target Corr(Y, Z)"
+author: "Shirley Mathur (draft by Claude)"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+
+# The study's code and outputs live in simulation/01_gaussian_imputation; this
+# writeup only reads them, so the prose cannot drift from the tables.
+results_dir <- file.path("..", "01_gaussian_imputation", "results")
+summary_df <- utils::read.csv(file.path(results_dir, "bias_summary_r2.csv"))
+rep_df <- utils::read.csv(file.path(results_dir, "bias_replicates_r2.csv"))
+summary_r1_df <- utils::read.csv(file.path(results_dir, "bias_summary_r1.csv"))
+
+# Inline helper: one number from the round-2 summary for a (rho_xy, rho_xz,
+# rho_yz) cell.
+.m <- function(column, rho_xy, rho_xz, rho_yz, digits = 2){
+  row_df <- summary_df[summary_df$rho_xy == rho_xy &
+                         summary_df$rho_xz == rho_xz &
+                         summary_df$rho_yz == rho_yz, ]
+  stopifnot(nrow(row_df) == 1)
+  format(round(row_df[[column]], digits), nsmall = digits)
+}
+
+num_reps <- length(unique(rep_df$rep))
+max_gap <- max(abs(summary_df$mean_bias - summary_df$theory_bias))
+num_panels <- nrow(summary_df)
+```
+
+# Question
+
+GenFI gives phase contrast `X` with one generated protein channel at a time. Two channels, `Y` and `Z`, are never imaged together in the training data, yet a network is to be inferred from their joint behaviour in generated images. This note asks the simplest version of that problem: if `Y` and `Z` are imputed from `X` by linear models and the correlation of the imputed pair is computed, does it recover `Corr(Y, Z)`?
+
+**Answer: no, except when `Y` and `Z` are conditionally independent given `X`.** The naive estimate concentrates on `ρxy·ρxz` whatever the truth is, so its bias is `ρxy·ρxz − ρyz` and grows as the partial correlation of `Y` and `Z` given `X` moves away from zero.
+
+# Setup
+
+`(X, Y, Z)` is jointly Gaussian with unit variances. Three independent data sources:
+
+| Source | Observed | Size |
+|---|---|---|
+| S1 | `(X, Y)` | 500 |
+| S2 | `(X, Z)` | 500 |
+| S3 | `X` only | 1000 |
+
+Each replicate:
+
+1. Draw S1, S2 and S3 fresh.
+2. Fit `Y ~ X` on S1 and `Z ~ X` on S2 (intercept, slope, residual sd).
+3. Impute every S3 row: `Ỹ = fitted Y + N(0, residual sd of the Y fit)` and `Z̃ = fitted Z + N(0, residual sd of the Z fit)`, with independent noise draws.
+4. The naive estimate is `cor(Ỹ, Z̃)` over the S3 rows. No `Y` or `Z` from S3 is used; the true `ρyz` only sets how the data are generated.
+
+`r num_reps` replicates are run per setting. Code: `run_bias_r2_claude.R` in `simulation/01_gaussian_imputation/` (the estimator is `.method_stoch_impute` in `func_methods_claude.R`).
+
+# Theory
+
+Let `δ` be the partial correlation of `Y` and `Z` given `X`, and `w = sqrt((1 − ρxy²)(1 − ρxz²))`. Then
+
+$$\rho_{yz} = \rho_{xy}\rho_{xz} + \delta\, w .$$
+
+The imputed pair is linked only through `X` (their noise is independent), so the naive estimate converges to `ρxy·ρxz`. Hence
+
+$$\text{bias} = -\delta\, w = \rho_{xy}\rho_{xz} - \rho_{yz}.$$
+
+`δ` is not identified, because no source holds `Y` and `Z` together; all that is known is `δ ∈ [−1, 1]`, so `ρyz` lies in `ρxy·ρxz ± w`. A `(ρxy, ρxz, ρyz)` triple outside that interval cannot occur (it needs `|δ| > 1`) and is drawn blank in the figure below.
+
+# Design
+
+The design is indexed by the true `ρyz`, since that is the target. Columns are the pairs `(ρxy, ρxz)` = (0.3, 0.3), (0.5, 0.5), (0.7, 0.7), (0.9, 0.9) and (0.9, 0.3); rows are `ρyz` = 0.2, 0.4, 0.6, 0.8. `δ` is derived as `(ρyz − ρxy·ρxz) / w`. `r num_panels` of the 20 cells are feasible.
+
+# Results
+
+```{r fig-grid, out.width="100%", fig.cap="Naive estimate of Corr(Y, Z) over replicates (boxplots), by (rho_xy, rho_xz) and true rho_yz. Solid line: truth. Dotted line: rho_xy * rho_xz."}
+knitr::include_graphics(file.path(results_dir, "fig_boxplots_r2.png"))
+```
+
+- **The estimate does not depend on the truth.** In every column the boxes sit on the dotted line `ρxy·ρxz` and do not move across rows, while the true `ρyz` moves. At `(0.7, 0.7)` the estimate is about `r .m("median_estimate", 0.7, 0.7, 0.2)` whether `ρyz` is `r .m("rho_yz", 0.7, 0.7, 0.2)` or `r .m("rho_yz", 0.7, 0.7, 0.8)`.
+- **Bias is zero only where the truth meets the dotted line.** At `(0.9, 0.9)` and `ρyz = 0.8` the bias is `r .m("mean_bias", 0.9, 0.9, 0.8)`; at `(0.3, 0.3)` and `ρyz = 0.8` it is `r .m("mean_bias", 0.3, 0.3, 0.8)`.
+- **Better prediction from `X` shrinks the bias.** The feasible range of `ρyz` narrows as `ρxy` and `ρxz` grow, so there is less room for the naive estimate to be wrong. At `ρ = 0.9` the interval is already narrow.
+- **Sampling variability is small relative to the bias.** The spread of the boxes is the sampling noise of the fitted slopes and the imputation noise; it does not shrink the gap to the truth.
+- **Theory check.** The largest gap between the simulated mean bias and `ρxy·ρxz − ρyz` is `r format(round(max_gap, 4), nsmall = 4)` across `r num_panels` panels (about two Monte Carlo standard errors at most).
+
+Full per-panel numbers:
+
+```{r tab-summary}
+table_df <- summary_df[, c("rho_xy", "rho_xz", "rho_yz", "median_estimate",
+                           "mean_bias", "theory_bias", "rmse")]
+names(table_df) <- c("rho_xy", "rho_xz", "true rho_yz", "median naive estimate",
+                     "simulated bias", "theory bias", "RMSE")
+knitr::kable(table_df, digits = 3, row.names = FALSE)
+```
+
+## Bias against the partial correlation
+
+An earlier layout holds `ρxy = ρxz = ρ` and varies `δ` directly. The bias is linear in `δ` with slope `−(1 − ρ²)`: at `ρ = 0.7` it runs from `r format(round(summary_r1_df$mean_bias[summary_r1_df$rho == 0.7 & summary_r1_df$delta == -0.8], 2), nsmall = 2)` at `δ = −0.8` to `r format(round(summary_r1_df$mean_bias[summary_r1_df$rho == 0.7 & summary_r1_df$delta == 0.8], 2), nsmall = 2)` at `δ = 0.8`.
+
+```{r fig-delta, out.width="100%", fig.cap="Bias of the naive estimate against delta (points: simulated; dashed: theory)."}
+knitr::include_graphics(file.path(results_dir, "fig_bias_vs_delta_r1.png"))
+```
+
+# What this says for GenFI
+
+- Imputing each channel from phase contrast recovers only the part of the channel-channel correlation that runs through `X`. The part that does not (`δ·w`) is invisible to every source, because no experiment co-images the pair.
+- A network inferred from the correlation of imputed channels inherits this: it reflects the generator's shared dependence on phase contrast, not the biology's residual dependence. The identified interval, not the naive point estimate, is the honest summary.
+- The bias shrinks only if phase contrast predicts both channels well (`ρxy`, `ρxz` near 1) or if residual dependence is truly absent (`δ = 0`). Neither is something the imputed data can test.
+
+# Limits
+
+- Gaussian, linear `Y | X`, standardized scales. Nonlinear or non-Gaussian structure is not covered.
+- Only stochastic imputation with independent noise for `Y` and `Z` is studied. Deterministic imputation gives `±1`; shared noise across channels would move the estimate within the interval. Which one the GenFI sampler resembles is not settled (see the wiki's notes on the pipeline).
+- No covariate shift between S3 and S1/S2 is modelled.
+- One imputation per replicate; no multiple-imputation averaging, which cannot change the limit `ρxy·ρxz`.
+
+# Reproducibility
+
+From `simulation/01_gaussian_imputation/`: `Rscript run_bias_r2_claude.R` (about 20 seconds on a laptop; set `GAUSSIMP_FORCE=1` to overwrite). Seeds are `10000 × level + replicate`. This report is knitted from that folder's CSVs.

@@ -13,7 +13,8 @@
 ## Repository Layout
 - `additional_context/` — reference papers and `summary.md` index.
 - `.githooks/` — pre-commit hook blocking files of 50 MB or more.
-- Simulation code, configs and results directories are not created yet; add them here as they appear.
+- `simulation/` — one folder per simulation study (code, `results/` CSVs and working figures, design memo). `simulation/naive-imputation-bias/` holds the knitted writeup of the stochastic-imputation bias investigation.
+- `figures/Writeup{N}_{slug}/` — paper- and writeup-facing figures, one directory per writeup, files carrying the `_claude` suffix (same layout as the PRNODE_dev repo). Currently `figures/Writeup1_naive-imputation-bias/`.
 
 ## External Locations
 Folders this project depends on that live **outside** the project root — raw data, scratch space, a shared server drop, a wiki. A path is external unless it can be written relative to this file's directory without `..`.

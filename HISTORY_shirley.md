@@ -36,3 +36,28 @@
 - Finding: det_impute is +/-1 even under the signal-free null; a larger n3 only reduces stoch_impute Monte Carlo noise, never the identification bias (memo's "n3 does nothing" was too strong).
 - Deviation from protocol: 20 replicates instead of ~2 since the run costs seconds; seed stride widened to 1e4 before any draw to leave room for 1000 replicates.
 - Open: Shirley's written review of the trailblazing report; pandoc for knitting comes from Quarto's bundled copy (RSTUDIO_PANDOC=/Applications/quarto/bin/tools/aarch64).
+
+### 2026-12-03 (Session 1 — refocus on the stochastic-imputation bias figure)
+- Decision: the study's message is narrower than the method comparison. Only stochastic imputation is run, replicated, with the naive sample correlation of imputed (Y, Z); the figure shows bias growing linearly in |delta|. Other methods stay in the code and trailblaze report but are no longer the headline.
+- `run_bias_claude.R`: rho in {0.5, 0.7, 0.9} (equal rho_xy = rho_xz), delta -0.8..0.8 by 0.2, 1000 replicates, n1 = n2 = 500, n3 = 1000, 24 s. Mean bias matches -delta*(1 - rho^2) within 0.0015 at every level (script stops if any gap exceeds 4 MC SE + 0.003). Seeds are 1e4*level + rep, separate from the sweep scheme.
+- Observed: the mean naive estimate is flat in delta (about rho^2); truth rises with delta, so the two cross only at delta = 0. At rho = 0.7, bias is +0.41 at delta = -0.8 and -0.41 at +0.8. Larger rho shrinks the slope (w = 1 - rho^2), so bias shrinks as X predicts Y and Z better.
+- Pitfall: ggplot `label_parsed` garbles strip labels like "rho[xy] = rho[xz] = 0.5"; use plain text labels.
+
+### 2026-12-03 (Session 1 — memo rewrite)
+- Memo rewritten as round 3 around the focused stochastic-imputation bias study; multi-method sweep demoted to background. Open items now include adding the identified-interval band to the figure and the noise-scale/shared-noise knobs.
+
+### 2026-12-03 (Session 1 — boxplot grid, round 2)
+- New layout per Shirley: columns (rho_xy, rho_xz) pairs, rows fixed true rho_yz in {0.2,...,0.8}, one boxplot of the 1000 naive estimates per panel (`run_bias_r2_claude.R`, `fig_boxplots_r2.png`). The design is indexed by true rho_yz, with delta = (rho_yz - rho_xy*rho_xz)/w; cells outside the identified interval (|delta| >= 1) are infeasible and drawn blank, so the grid has 16 of 20 panels. Round 1 outputs kept beside it.
+- Check: simulated mean bias vs rho_xy*rho_xz - rho_yz within 0.0015 in all 16 panels.
+
+### 2026-12-03 (Session 1 — boxplot grid trimmed)
+- Shirley dropped the rho = 0.9 columns (X nearly determines both channels, so the interval is narrow and the case is uninformative). Grid is now 3 pairs x 4 true rho_yz = 12 panels, all feasible; the r2 outputs were overwritten (levels renumbered, so seeds for the kept panels differ from the 5-column run). Max bias-vs-theory gap 0.0014.
+
+### 2026-12-03 (Session 1 — 5-column grid restored, writeup started)
+- Shirley reverted to the original 5-column grid (rho = 0.9 pairs back; 16 feasible panels) and asked for a separate writeup, `simulation/naive-imputation-bias/`. The r2 outputs were regenerated with the original seeds.
+- Correction: the memo had said the bias-vs-theory gap was 0.0015 for this grid, but that number came from round 1 and I had not seen the r2 line; the real max is 0.0029 (about 2 MC SE, at (0.9, 0.3), rho_yz = 0.4).
+- Writeup: `simulation/naive-imputation-bias/naive_imputation_bias_claude.Rmd` (+ knitted `.html`) reads the r1/r2 bias CSVs and figures from `01_gaussian_imputation/results/` instead of duplicating code; all prose numbers are inline from the CSVs. Chose this over moving the scripts so the existing relative paths and seeds stay intact.
+
+### 2026-12-03 (Session 1 — figures folder)
+- Created repo-root `figures/Writeup1_naive-imputation-bias/` following PRNODE_dev's `figures/Writeup{N}_{slug}/` convention (`_claude` suffix, png + pdf). Writeup number 1 is unpadded to match PRNODE_dev (Writeup10, Writeup11 sit beside Writeup1); no `csv/` mirror yet because the CSVs stay in `simulation/01_gaussian_imputation/results/`.
+- The 3-column (rho = 0.3, 0.5, 0.7) grid is reproduced exactly (same seeds as the earlier run; max gap 0.00142 both times) by `GAUSSIMP_COLS=3`, which writes `_r2_3col` outputs and leaves the 5-column `_r2` files untouched.

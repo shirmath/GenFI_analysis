@@ -22,7 +22,7 @@ Name the machine specifically enough that another collaborator can tell whether 
 Keep this table to (locations × machines) rows and one clause per note. When a path moves, overwrite the row — the superseded path and the reason go in `HISTORY_shirley.md`, not here. Paths in this table are Shirley's and are not portable to other collaborators, who record their own in their own `CLAUDE_shirley.md`.
 
 ## Project Status (as of 2026-12-03)
-Simulation 01 (Gaussian toy: imputing Y and Z from X-only data) has a round-2 design memo, working R code and a trailblazing report (`report_trailblaze_claude.html`) in `simulation/01_gaussian_imputation/`. Trailblaze results confirm the closed forms; waiting for Shirley's review before a full run.
+Simulation 01 (Gaussian toy: imputing Y and Z from X-only data) has a round-2 design memo, working R code and a trailblazing report (`report_trailblaze_claude.html`) in `simulation/01_gaussian_imputation/`. Trailblaze results confirm the closed forms. Headline deliverable is now the focused stochastic-imputation bias figure (`run_bias_claude.R`, 1000 replicates, results in `results/bias_*_r1.csv` and `fig_*_r1.png`); the multi-method trailblaze report is background. The focused study has its own writeup in `simulation/naive-imputation-bias/` (reads the CSVs and figures from `01_gaussian_imputation/results/`; the 3-column boxplot grid for it is in `figures/Writeup1_naive-imputation-bias/`, made by `GAUSSIMP_COLS=3 Rscript run_bias_r2_claude.R`; headline figure is the 5-column boxplot grid `fig_boxplots_r2.png`).
 
 ## Key Methodological Details
 - Estimand is marginal Corr(Y,Z); imputation recovers only rho_xy*rho_xz, and the partial correlation of Y,Z given X is unidentified.
@@ -32,5 +32,5 @@ Simulation 01 (Gaussian toy: imputing Y and Z from X-only data) has a round-2 de
 - Keep the email out of per-person files: the repo remote is shared.
 
 ## Open Questions / Next Steps
-1. Review the trailblazing report; decide full-run replicate count (suggested 1000, minutes on a laptop).
+1. Review the bias figures; decide whether the memo is rewritten around this focused design (it still describes the multi-method sweep) and whether a full multi-method run is still wanted.
 2. Open memo items: non-standardized check, covariate shift, extensions.
