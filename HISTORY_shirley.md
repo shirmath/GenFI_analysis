@@ -72,3 +72,7 @@
 
 ### 2026-12-06 (Session 1 — TRANSCRIPTS_ROOT external location)
 - Declared `TRANSCRIPTS_ROOT` in the master `CLAUDE.md` (purpose + repo remote, no path) and recorded Shirley's laptop path in `CLAUDE_shirley.md`. Copy semantics set to "per-person copy" and read-only here, matching `WIKI_ROOT`; the repo is Kevin's (`linnykos/transcripts_shirley-mathur`), so Shirley's clone can lag his.
+
+### 2026-12-06 (Session 1 — GenFI pipeline figure)
+- Made `figures/Writeup2_genfi-pipeline/` (script `genfi_pipeline_claude.py`, png + pdf) for slide 2 of the Aim 3 exam talk: experiments-by-proteins table (phase contrast X ticked in every row, one protein per row), then one generator per protein X -> generated channel, then a network with a dashed never-co-imaged pair. Source was `whiteboards/2026-12-04_01.jpg` and the 12-04 notes, read from `origin/main` of `TRANSCRIPTS_ROOT` via `git fetch` (clone not fast-forwarded: it was behind by the 12-04 commit, so the whiteboard was not on disk).
+- Illustrative choices, not from the board: 5 experiments, 4 proteins, which edges the network has, and which pair is dashed. Matplotlib is not installed system-wide; rendered from a scratch venv.
