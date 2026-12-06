@@ -76,3 +76,19 @@
 ### 2026-12-06 (Session 1 — GenFI pipeline figure)
 - Made `figures/Writeup2_genfi-pipeline/` (script `genfi_pipeline_claude.py`, png + pdf) for slide 2 of the Aim 3 exam talk: experiments-by-proteins table (phase contrast X ticked in every row, one protein per row), then one generator per protein X -> generated channel, then a network with a dashed never-co-imaged pair. Source was `whiteboards/2026-12-04_01.jpg` and the 12-04 notes, read from `origin/main` of `TRANSCRIPTS_ROOT` via `git fetch` (clone not fast-forwarded: it was behind by the 12-04 commit, so the whiteboard was not on disk).
 - Illustrative choices, not from the board: 5 experiments, 4 proteins, which edges the network has, and which pair is dashed. Matplotlib is not installed system-wide; rendered from a scratch venv.
+
+### 2026-12-06 (Session 1 — two pipeline figures from the iPad sketch)
+- `figures/Writeup2_genfi-pipeline/genfi_pipelines_claude.py` makes `fig_pipeline1_training_claude` (table -> one model per protein, phase contrast -> generated image) and `fig_pipeline2_inference_claude` (phase-contrast movie -> 40 pre-trained models -> generated image strips -> time series). Cell images and time series are procedural placeholders, not real data or GenFI output; swap in real micrographs before the figure is used as evidence. Table in fig 1 is condensed (Exp. 1, 2, 40) from the earlier table figure.
+
+### 2026-12-06 (Session 1 — real cell images in the pipeline figures)
+- Replaced the procedural cell stand-ins with crops of panel b of `additional_context/taylor_paper_figure.jpg` (MBoC, doi:10.1091/mbc.E25-01-0009): phase row for the phase-contrast images, LiCHI row as Protein 1, Whi5-mScarlet-I row as Protein 2. Frame boundaries come from the time-label separators in the 1750-px image (4 of 20 were interpolated, so crops are approximate); fig 1 uses frame 3 (-10.0 h), fig 2 uses frames 1, 2, 3 and 20 (8.0 h).
+- Only two fluorescent channels exist in panel b, so Protein 40 is drawn as empty dashed frames rather than fabricated. The time-series curves in fig 2 are still invented placeholders. Both figures carry a credit line citing the paper; check the journal's reuse terms before the exam slides/publication.
+
+### 2026-12-06 (Session 1 — paper images dropped, schematic ovals instead)
+- Shirley asked to ignore the MBoC images: the pipeline figures now use schematic shaded ovals (grey phase contrast with dark edge and white halo; green, orange and blue ovals on black for Proteins 1, 2, 40). The paper crops, credit lines and Pillow dependency were removed from `genfi_pipelines_claude.py`; the time-series curves remain invented placeholders. `taylor_paper_figure.jpg` is untracked and unused.
+
+### 2026-12-06 (Session 1 — phase frames from Shirley's sketch, splotchy protein images)
+- Phase-contrast frames are now the three squares cut from Shirley's screenshot (stored as `figures/Writeup2_genfi-pipeline/cell_culture_phase_input.png`: 2 cells, 4 cells, ~20 cells), zoomed to a shared 150-px window; fig 2 shows them as t1, t2, ..., tT, fig 1 uses the 4-cell frame. Protein images keep the same culture shape (outlines filled with `binary_fill_holes`) with random Gaussian splotches of varying intensity, one colour per protein, seeded per (protein, frame), so they are schematic and not tied to individual cells (overlapping cells in the late frame cannot be separated). Needs Pillow and SciPy besides matplotlib; time-series curves remain invented placeholders.
+
+### 2026-12-06 (Session 1 — figure 2 layout)
+- Fig 2 relabelled "Phase-contrast images" (was "movie"), got a time axis under the generated-image stack, and the time series moved to a 4th column stacked row-for-row with the image strips (arrow from each strip to its curve). Curves remain invented placeholders.
