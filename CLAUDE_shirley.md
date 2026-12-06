@@ -14,6 +14,7 @@ Resolves the location names declared in the master `CLAUDE.md` → *External Loc
 | Location name | Machine | Path | Notes |
 |---|---|---|---|
 | `WIKI_ROOT` | personal laptop (macOS) | `/Users/shirley/Documents/UW/Research/LiveCell_Imaging/wiki_nsf-biomath-yeast-grn` | read-only reference; own git repo |
+| `TRANSCRIPTS_ROOT` | personal laptop (macOS) | `/Users/shirley/Documents/UW/Research/LiveCell_Imaging/transcripts_shirley-mathur` | read-only reference; own git repo |
 
 Name the machine specifically enough that another collaborator can tell whether it is reachable to them: "personal laptop", "lab desktop", "shared server `<hostname>`", "cluster `<name>`". Cloud-synced folders vary by *account* as well as machine, so the path is not reusable even by someone on the same machine.
 

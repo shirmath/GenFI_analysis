@@ -69,3 +69,6 @@
 
 ### 2026-12-03 (Session 1 — MI + Rubin removed)
 - Shirley judged multiple imputation with Rubin's rules redundant for this study; removed `.method_mi_rubin` (func_methods_claude.R restored to the committed version), its outputs, the figure and the writeup section. `run_methods_r3_claude.R` now compares deterministic and stochastic only (stoch column still equals r2 exactly). The MI finding is kept only here: its pooled estimate matched one stochastic draw (avg RMSE 0.26 both), and its naive-within-variance Rubin interval covered the true rho_yz in 23.2% of replicates but rho_xy*rho_xz in 99.98%; revive if the interval question comes back.
+
+### 2026-12-06 (Session 1 — TRANSCRIPTS_ROOT external location)
+- Declared `TRANSCRIPTS_ROOT` in the master `CLAUDE.md` (purpose + repo remote, no path) and recorded Shirley's laptop path in `CLAUDE_shirley.md`. Copy semantics set to "per-person copy" and read-only here, matching `WIKI_ROOT`; the repo is Kevin's (`linnykos/transcripts_shirley-mathur`), so Shirley's clone can lag his.

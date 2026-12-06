@@ -24,6 +24,7 @@ Folders this project depends on that live **outside** the project root — raw d
 | Location name | Purpose | Copy semantics |
 |---|---|---|
 | `WIKI_ROOT` | Project wiki for the yeast GRN NSF proposals (`wiki/`, `SCHEMA.md`): documents GenFI, the pipeline, the channel panel, and the identifiability and network-inference literature. Read-only here; it lives in its own repository. | per-person copy |
+| `TRANSCRIPTS_ROOT` | Meeting and discussion transcripts for the live-cell imaging collaboration (`transcripts/`, `whiteboards/`, `OPEN_DIRECTIONS.md`, `additional_context/`). Read-only here; it lives in its own repository (`git@github.com:linnykos/transcripts_shirley-mathur.git`). | per-person copy |
 
 Refer to these locations by name in prose, code comments, and session notes (e.g., "read the cohort file from `RAW_DATA`"). **Copy semantics matter before you write:** a write to shared storage lands in every collaborator's view immediately; a write to a per-person copy does not, and the copies drift.
 
